@@ -41,6 +41,14 @@
     color: inherit;
     text-decoration: none;
   }
+  .mineru-demo-header .mineru-star-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 88px;
+    vertical-align: middle;
+    white-space: nowrap;
+  }
   .mineru-demo-header .mineru-header-links {
     width: 100%;
   }
@@ -265,8 +273,9 @@
       ">
         {{HEADER_SUBTITLE}}<br>
         {{HEADER_SUPPORT_TEXT}}
-        <a href="https://github.com/opendatalab/MinerU" target="_blank" style="display: inline-flex; align-items: center;">
-          <span data-mineru-i18n-attr="aria-label" data-mineru-i18n-key="stars" aria-label="GitHub stars">★ GitHub</span>
+        <a class="mineru-star-link" href="https://github.com/opendatalab/MinerU" target="_blank" rel="noopener noreferrer"
+           data-mineru-i18n-attr="aria-label" data-mineru-i18n-key="stars" aria-label="GitHub stars">
+          ★ GitHub
         </a>
     </p>
     <div class="mineru-header-links">

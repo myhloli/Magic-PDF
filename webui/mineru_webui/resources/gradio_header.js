@@ -5,6 +5,16 @@
     let activeMenu = null;
     let pinned = false;
 
+    // 只在 Shields.io 缓存徽章加载成功后替换文字，离线或请求失败时仍可访问项目链接。
+    if (navigator.onLine) {
+        const badge = new Image();
+        badge.alt = "";
+        badge.crossOrigin = "anonymous";
+        badge.referrerPolicy = "no-referrer";
+        badge.onload = () => header.querySelector(".mineru-star-link").replaceChildren(badge);
+        badge.src = "https://img.shields.io/github/stars/opendatalab/MinerU.svg";
+    }
+
     // 以 Header 实际宽度切换五列与两列，并限制窄屏弹层的最大宽度。
     const resize = () => {
         const width = header.getBoundingClientRect().width;
