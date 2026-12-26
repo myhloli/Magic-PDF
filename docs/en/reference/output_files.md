@@ -106,7 +106,7 @@ in `result.structured_content()` directly.
 
 ## Intermediate JSON
 
-`ModelJson` holds analysis `pages` and `page_index_map`; `MiddleJson` holds ordered postprocessed pages and semantic blocks. JSON consumers identify the payload through the serialized `schema` and `schema_version` keys (`docvortex.model` or `docvortex.middle`, protocol `2.0`). The schema identity is named `schema_id` as a Python attribute, but it serializes as `schema`; when reading or writing JSON, always use the serialized keys. Do not identify a document type from its version number alone.
+`ModelJson` holds analysis `pages` and `page_index_map`; `MiddleJson` holds ordered postprocessed pages and semantic blocks. JSON consumers identify the payload through the serialized `schema` and `schema_version` keys (`docvortex.model` 2.0 or `docvortex.middle` 2.1). The schema identity is named `schema_id` as a Python attribute, but it serializes as `schema`; when reading or writing JSON, always use the serialized keys. Do not identify a document type from its version number alone.
 
 `metadata` carries the file type, producer, and document properties. `extensions["mineru"]` records the actual `tier` and final `parse_mode`. The producing version is `metadata.producer.version`, not a duplicate product extension field. Pages contain `page_idx` and `blocks`; `page_idx` is zero-based, unlike one-based CLI PDF ranges.
 
@@ -114,12 +114,20 @@ All PDF tiers also emit `extensions.docvortex_layout` through sync and async
 analysis: `version=1` and `pages` with source `page_idx`, `width_pt`, `height_pt`
 and optional `image_rotations`. Sizes share the bbox orientation and are rounded
 to the nearest whole PDF point, with half points rounded up (342.5 becomes 343).
-Loading older Model or Middle JSON applies the same rule. Selected and
+Readers apply the same rule to floating-point dimensions in current documents. Selected and
 blank pages, multiple windows and cached batch compaction retain geometry by
-source page. Both ModelJson and MiddleJson serialization preserve the extension;
-the main protocol remains 2.0. PDF export requires only MiddleJson and image assets.
+source page. Both ModelJson and MiddleJson serialization preserve the extension.
+PDF export requires only MiddleJson and image assets.
 
-The following example is serialized from the current public types. `4.0.0` is an illustrative stable producer version. Optional fields may be omitted; use the actual output contract:
+### Locate a group or crop just the body
+
+In Middle JSON 2.1, the top-level `bbox` of an `image`, `table`, `chart`, or `code` block encloses the body and every attached caption and footnote with coordinates on that page. PDF and OFD require a body box. Annotations can omit theirs. A shared caption can extend the group box over adjacent figures.
+
+For a precise crop, use `block.body.bbox` in Python. In JSON, find the child whose type is `image_body`, `table_body`, `chart_body`, `code_body`, or `algorithm_body`. A caption can come first. Structured Content, Content List V1/V2, and Doclib block screenshots still use the body box.
+
+### Document example
+
+The example uses the current public types. Optional fields may be omitted.
 
 ```json
 {
@@ -127,7 +135,7 @@ The following example is serialized from the current public types. `4.0.0` is an
     "file_suffix": "html",
     "producer": {
       "name": "mineru",
-      "version": "4.0.0"
+      "version": "4.5.6"
     }
   },
   "extensions": {
@@ -155,7 +163,7 @@ The following example is serialized from the current public types. `4.0.0` is an
   ],
   "is_full_document": true,
   "schema": "docvortex.middle",
-  "schema_version": "2.0"
+  "schema_version": "2.1"
 }
 ```
 
@@ -166,6 +174,8 @@ Round-trip current results with `ParseResult.from_json(result.to_json())`. Legac
 When OCR rotates or rectifies a page, block `bbox` values use normalized coordinates on the corrected page. The WebUI and Doclib screenshots handle the mapping automatically. To draw your own overlays, read the optional `extensions.mineru_source_transforms` field in Middle JSON. Each key is a zero-based `page_idx` written as a string, such as `"4"` for page 5. If the page has no matrix, use the existing coordinates.
 
 Apply the page’s 3 × 3 inverse transform to all four corners of the box. Multiply the matrix by the column vector `[x, y, 1]ᵀ` to get `[u, v, w]ᵀ`. The normalized point on the source page is `(u/w, v/w)`. Enclose the four projected points in a rectangle, clip it to the page, and scale it to the displayed width and height. The mapping already accounts for PDF page rotation.
+
+For an entire visual group, project and clip each child box first, then enclose the visible boxes.
 
 ## Structured Content
 
@@ -188,7 +198,7 @@ Apply the page’s 3 × 3 inverse transform to all four corners of the box. Mult
     "file_suffix": "html",
     "producer": {
       "name": "mineru",
-      "version": "4.0.0"
+      "version": "4.5.6"
     }
   },
   "extensions": {

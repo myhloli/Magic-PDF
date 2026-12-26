@@ -38,7 +38,7 @@ def test_expected_transformers_conflict(
 
 
 def test_docvortex_excludes_legacy_windows_runtime() -> None:
-    """排除旧版 Windows 运行时，确保最低版本包含盖章表格跨页合并修复和切图 Q90 编码。"""
+    """排除旧版 Windows 运行时和仍输出 Middle JSON 2.0 的 DocVortex。"""
     pyproject = Path(__file__).resolve().parents[2] / "pyproject.toml"
     dependencies = tomllib.loads(pyproject.read_text(encoding="utf-8"))["project"]["dependencies"]
     (docvortex,) = (req for req in map(Requirement, dependencies) if req.name == "docvortex")
@@ -48,7 +48,11 @@ def test_docvortex_excludes_legacy_windows_runtime() -> None:
     assert "0.9.1" not in docvortex.specifier
     assert "0.9.2" not in docvortex.specifier
     assert "0.9.3" not in docvortex.specifier
-    assert "0.9.4" in docvortex.specifier
+    assert "0.9.4" not in docvortex.specifier
+    assert "0.9.5" not in docvortex.specifier
+    assert "0.9.6" not in docvortex.specifier
+    assert "0.10.0" in docvortex.specifier
+    assert "0.11.0" not in docvortex.specifier
 
 
 def test_webgpu_dependency_is_shared_by_all_platforms() -> None:

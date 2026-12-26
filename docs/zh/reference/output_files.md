@@ -99,13 +99,23 @@ full_markdown = render_markdown(result.middle_json, mode=RenderMode.FULL)
 
 ## 中间 JSON
 
-`ModelJson` 保存分析结果 `pages` 和 `page_index_map`；`MiddleJson` 保存后处理后的有序页面和语义块。JSON 消费端通过序列化后的 `schema` 与 `schema_version` 两个键识别数据（`docvortex.model` 或 `docvortex.middle`，协议版本 `2.0`）。协议身份在 Python 类型中的属性名为 `schema_id`，但序列化键名是 `schema`；读写 JSON 时一律使用序列化键。不要只根据版本数字判断文档种类。
+`ModelJson` 保存分析结果 `pages` 和 `page_index_map`；`MiddleJson` 保存后处理后的有序页面和语义块。JSON 消费端通过序列化后的 `schema` 与 `schema_version` 两个键识别数据（`docvortex.model` 2.0 或 `docvortex.middle` 2.1）。协议身份在 Python 类型中的属性名为 `schema_id`，但序列化键名是 `schema`；读写 JSON 时一律使用序列化键。不要只根据版本数字判断文档种类。
 
 `metadata` 包含文件类型、生产者和文档属性；`extensions["mineru"]` 记录实际执行的 `tier` 与最终 `parse_mode`。版本来自 `metadata.producer.version`，不重复放在产品扩展中。页面包含 `page_idx` 与 `blocks`，`page_idx` 从 0 开始，区别于 CLI 中从 1 开始的 PDF 页码。
 
-所有 PDF tier 的同步和异步分析都会写入 `extensions.docvortex_layout`。扩展版本为 1，`pages` 包含源 `page_idx`、`width_pt`、`height_pt` 及可选的 `image_rotations`。宽高按 bbox 的可见方向，以 pt 为单位四舍五入为正整数，例如 `342.5` 保存为 `343`。旧版 Model JSON 和 Middle JSON 中的浮点宽高在读取时按同一规则转换。选页、空白页、多窗口和分页缓存汇总按源页号保留几何。主协议版本为 2.0，导出只需要 MiddleJson 和图片素材。
+所有 PDF tier 的同步和异步分析都会写入 `extensions.docvortex_layout`。扩展版本为 1，`pages` 包含源 `page_idx`、`width_pt`、`height_pt` 及可选的 `image_rotations`。宽高按 bbox 的可见方向，以 pt 为单位四舍五入为正整数，例如 `342.5` 保存为 `343`。读取当前协议中的浮点宽高时也使用该规则。选页、空白页、多窗口和分页缓存汇总按源页号保留几何。导出只需要 MiddleJson 和图片素材。
 
-以下示例由当前公开类型序列化生成，`4.0.0` 是正式版文档的示意生产者版本；可选字段可被省略，实际输出为准：
+### 定位整组内容或单独裁图
+
+Middle JSON 2.1 中，`image`、`table`、`chart`、`code` 的一级 `bbox` 是主体与同页已绑定题注、脚注的最小外接矩形。
+PDF 和 OFD 要求主体有坐标，说明可以缺坐标。共享图注可能让整体框覆盖相邻子图。
+
+只需要主体时，在 `content` 中按类型查找 `image_body`、`table_body`、`chart_body`、`code_body` 或 `algorithm_body`。
+题注可能排在主体前面。Python 可直接读 `block.body.bbox`。Structured Content、Content List V1/V2 和 Doclib 块截图仍使用主体范围。
+
+### 完整文档示例
+
+以下示例使用当前公开类型，可选字段可以省略。
 
 ```json
 {
@@ -113,7 +123,7 @@ full_markdown = render_markdown(result.middle_json, mode=RenderMode.FULL)
     "file_suffix": "html",
     "producer": {
       "name": "mineru",
-      "version": "4.0.0"
+      "version": "4.5.6"
     }
   },
   "extensions": {
@@ -141,7 +151,7 @@ full_markdown = render_markdown(result.middle_json, mode=RenderMode.FULL)
   ],
   "is_full_document": true,
   "schema": "docvortex.middle",
-  "schema_version": "2.0"
+  "schema_version": "2.1"
 }
 ```
 
@@ -151,7 +161,7 @@ full_markdown = render_markdown(result.middle_json, mode=RenderMode.FULL)
 
 OCR 旋转或矫正整页后，块的 `bbox` 使用矫正页的归一化坐标。WebUI 和 Doclib 截图会自动映射回原文。自行绘制标框时，请读取 Middle JSON 的可选字段 `extensions.mineru_source_transforms`。键是从 0 开始的 `page_idx` 转成的字符串，例如第 5 页使用 `"4"`。若该页没有矩阵，沿用原坐标。
 
-对矩形的四个角点分别应用该页的 3 × 3 逆变换矩阵。将矩阵左乘列向量 `[x, y, 1]ᵀ` 得到 `[u, v, w]ᵀ`，用 `(u/w, v/w)` 作为原页上的归一化点。取四个投影点的外接框，裁到页内后再按显示宽高换算成像素。原 PDF 的页面旋转已计入映射。
+对矩形的四个角点分别应用该页的 3 × 3 逆变换矩阵。将矩阵左乘列向量 `[x, y, 1]ᵀ` 得到 `[u, v, w]ᵀ`，用 `(u/w, v/w)` 作为原页上的归一化点。取四个投影点的外接框，裁到页内后再按显示宽高换算成像素。原 PDF 的页面旋转已计入映射。标注整组时，先分别投影各子框，再求可见子框的外接矩形。
 
 ## Structured Content
 
@@ -174,7 +184,7 @@ OCR 旋转或矫正整页后，块的 `bbox` 使用矫正页的归一化坐标�
     "file_suffix": "html",
     "producer": {
       "name": "mineru",
-      "version": "4.0.0"
+      "version": "4.5.6"
     }
   },
   "extensions": {

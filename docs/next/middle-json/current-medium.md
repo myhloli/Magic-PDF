@@ -4,7 +4,7 @@
 
 读者: backend、SDK、renderer 与 Doclib 开发者
 
-范围: Middle JSON schema 2.0、ModelJson 及公开 Block/InlineSpan 契约
+范围: Middle JSON 2.1、Model JSON 2.0 及公开 Block/InlineSpan 契约
 
 ## 标准来源
 
@@ -17,7 +17,7 @@
 
 模型统一使用 `extra="forbid"`。`doc_analyze()` 与 `aio_doc_analyze()` 固定返回
 `tuple[MiddleJson, ModelJson]`，`ParseResult.to_dict()` 输出
-`schema_version="2.0"`。
+`schema_version="2.1"`。
 
 读取必须匹配 `schema` 与 `schema_version`，详见[统一外层协议](envelope.md)。
 通用接口拒绝历史文档协议和缺少身份的 JSON；Doclib 通过独立缓存读取器兼容旧 MinerU 数据。
@@ -28,7 +28,7 @@
 |------|------|------|
 | `pages` | `list[list[dict]]` | Analyze 产生的 raw blocks |
 | `page_index_map` | `list[int]` | 空列表表示整本；非空时与 pages 等长、唯一且严格递增 |
-| `schema` / `schema_version` | 协议标识及版本 | Model/Middle 各自身份，版本 2.0 |
+| `schema` / `schema_version` | 协议标识及版本 | `docvortex.model` 2.0 |
 | `metadata` | DocumentMetadata | 必填 file_suffix 与 producer |
 | `extensions` | JSON 字典 | 可选产品记录，默认输出空对象 |
 
@@ -42,7 +42,7 @@ Span；形成递归容器后，其 `content` 改为子 block 列表。
 |------|------|------|
 | `pages` | `list[PageInfo]` | `page_idx` 唯一且严格递增 |
 | `is_full_document` | `bool` | 必填，不提供默认值 |
-| `schema` / `schema_version` | 协议标识及版本 | Model/Middle 各自身份，版本 2.0 |
+| `schema` / `schema_version` | 协议标识及版本 | `docvortex.middle` 2.1 |
 | `metadata` | DocumentMetadata | 必填 file_suffix 与 producer |
 | `extensions` | JSON 字典 | 可选产品记录，默认输出空对象 |
 
@@ -148,8 +148,13 @@ InlineSpan。
 | `code(sub_type=code)` | `code_body` | `code_caption/code_footnote` |
 | `code(sub_type=algorithm)` | `algorithm_body` | `code_caption/code_footnote` |
 
-普通代码必须有非空 `guess_lang`；算法禁止 `guess_lang`。父块与 body 同时携带
-index/bbox 时必须一致。
+普通代码必须有非空 `guess_lang`，算法禁止 `guess_lang`。父块与唯一 body 共用 `index`。
+说明可能在主体之前。按类型查找主体，Python 可直接读取 `block.body`。
+
+PDF/OFD 视觉主体必须有合法 `bbox`。父框严格等于同一物理页上该主体与所有带框说明的最小外接矩形。
+无框说明保留内容、顺序与锚点，不参与求框。没有带框说明时父框等于主体框。
+独立的 `page_footnote` 和相邻实体不参与计算。跨页续表各自保留页内框。
+例如表题比表体宽时，定位整表用 `table.bbox`，裁图、续表宽度和印章相交判断用 `table.body.bbox`。
 
 `ListBlock.content` 递归允许 `TextBlock | RefTextBlock | ListBlock`；
 `IndexBlock.content` 递归允许 `TextBlock | DocTitleBlock | ParagraphTitleBlock |
@@ -166,5 +171,5 @@ Markdown、HTML、DOCX 与 Structured Content renderer 按 Span discriminator �
 
 ## 缓存与协议
 
-通用接口只接受当前完整文档协议。Doclib 兼容转换 3.4.5 和旧 MinerU 2.0 缓存，转换成功可命中和参与压缩；未知或损坏结果仍要求重新解析。
+通用接口只接受当前完整文档协议。Doclib 兼容转换 3.4.5、1.0 和两种 2.0 缓存，转换成功可命中和参与压缩；未知或损坏结果仍要求重新解析。
 压缩不得合并不同来源、扩展或整本标识的数据。Block/Span 类型和内部语义保持不变。

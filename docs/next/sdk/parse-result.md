@@ -16,7 +16,7 @@
 | `to_json()` | UTF-8 语义的 JSON 字符串，使用 `to_dict()` |
 | `export_pages()` | 返回页面树深拷贝，避免调用方修改原结果 |
 
-协议身份是 `schema="docvortex.middle"`、`schema_version="2.0"`。
+协议身份是 `schema="docvortex.middle"`、`schema_version="2.1"`。
 文件类型与生产者在 `metadata`；实际 `tier/parse_mode` 在 `extensions["mineru"]`。
 不存在顶层 `effort/file_suffix/parse_mode/mineru_version`。
 通用读取不转换旧协议；历史兼容仅在 [Doclib 缓存边界](../middle-json/doclib-compatibility.md)。

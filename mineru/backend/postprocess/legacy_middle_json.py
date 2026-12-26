@@ -1,7 +1,7 @@
 # Copyright (c) Opendatalab. All rights reserved.
 """历史/旧协议 Middle JSON 读取与转换边界。
 
-两个历史分支集中在此，未来可一并移除。读取只构造内存对象，不重写文件、不重新推理。
+历史分支集中在此。读取只构造内存对象，不重写文件、不重新推理。
 """
 
 from __future__ import annotations
@@ -9,7 +9,17 @@ from __future__ import annotations
 from copy import deepcopy
 from typing import Any
 
-from docvortex.schema import DocumentMetadata, MiddleJson, ModelJson, Producer
+from docvortex.schema import (
+    ChartBlock,
+    CodeBlock,
+    DocumentMetadata,
+    ImageBlock,
+    MiddleJson,
+    ModelJson,
+    PageInfo,
+    Producer,
+    TableBlock,
+)
 
 from ...integrations.docvortex import MinerUMetadata, build_metadata, validate_mineru_metadata
 
@@ -90,23 +100,45 @@ def _read_legacy_345(payload: dict[str, Any], *, page_field: str) -> MiddleJson:
 
 
 def _read_legacy_v2(payload: dict[str, Any]) -> MiddleJson:
-    """只移动旧 Schema 2.0 外层字段，页面树直接经过当前类型校验。"""
-    unexpected = payload.keys() - _LEGACY_V2_FIELDS
-    if unexpected:
-        raise ValueError(f"Conflicting or unsupported legacy Middle JSON fields: {sorted(unexpected)}")
-    return MiddleJson(
-        pages=payload.get("pages"),
-        is_full_document=payload.get("is_full_document"),
-        metadata=_legacy_metadata(payload, version_keys=("mineru_version",)),
-        extensions=_legacy_extensions(payload),
+    """在 Doclib 内存中升级两种 2.0 缓存，先验证旧父框，再按已有归属重算整体框。"""
+    if "schema" not in payload:
+        unexpected = payload.keys() - _LEGACY_V2_FIELDS
+        if unexpected:
+            raise ValueError(f"Conflicting or unsupported legacy Middle JSON fields: {sorted(unexpected)}")
+        payload = {
+            "schema": "docvortex.middle",
+            "metadata": _legacy_metadata(payload, version_keys=("mineru_version",)),
+            "extensions": _legacy_extensions(payload),
+            "pages": payload.get("pages"),
+            "is_full_document": payload.get("is_full_document"),
+        }
+    raw_pages = payload.get("pages")
+    if not isinstance(raw_pages, list):
+        raise ValueError("Legacy Middle JSON pages must be a list")
+    pages = [PageInfo.model_validate(page) for page in raw_pages]
+    for page in pages:
+        for block in page.blocks:
+            if not isinstance(block, (ImageBlock, TableBlock, ChartBlock, CodeBlock)) or block.bbox is None:
+                continue
+            body = block.body
+            if body.bbox is None:
+                # 只有 2.0 的父框代表原主体，2.1 禁止从整体框反推主体。
+                body.bbox = block.bbox
+            elif body.bbox != block.bbox:
+                raise ValueError(f"Legacy body bbox mismatch: page_idx={page.page_idx}, index={block.index}")
+            block.bbox = block.enclosing_bbox()
+    return MiddleJson.from_dict(
+        {**payload, "schema_version": MiddleJson.model_fields["schema_version"].default, "pages": pages}
     )
 
 
 def read_legacy_middle_json(payload: dict[str, Any]) -> MiddleJson:
-    """先识别显式协议，再转换两个历史分支；失败时绝不跨协议兜底。"""
+    """先识别显式协议，再转换历史分支；失败时绝不跨协议兜底。"""
     if not isinstance(payload, dict):
         raise ValueError("Middle JSON must be an object; source reparse required")
-    if "schema" in payload:
+    if payload.get("schema") == "docvortex.middle" and payload.get("schema_version") == "2.0":
+        document = _read_legacy_v2(payload)
+    elif "schema" in payload:
         document = MiddleJson.from_dict(payload)
     else:
         if {"metadata", "producer", "page_index_map"}.intersection(payload):

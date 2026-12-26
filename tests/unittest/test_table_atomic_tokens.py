@@ -329,7 +329,7 @@ def _result_for_table(markup: str) -> ParseResult:
         MiddleJson.from_dict(
             {
                 "schema": "docvortex.middle",
-                "schema_version": "2.0",
+                "schema_version": "2.1",
                 "is_full_document": True,
                 "metadata": {"file_suffix": "pdf", "producer": {"name": "mineru", "version": "test"}},
                 "extensions": {"mineru": {"tier": "basic", "parse_mode": "ocr"}},

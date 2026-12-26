@@ -101,7 +101,9 @@ def iter_page_units(blocks: list[PageBlock]) -> Iterator[PageRenderUnit]:
 
 
 def unit_bbox(unit: PageRenderUnit) -> BBox | None:
-    """返回普通块 bbox，或计算参考文献分组的最小包围盒。"""
+    """视觉项保持主体坐标，普通块用自身坐标，参考文献分组取外接框。"""
+    if isinstance(unit, (ImageBlock, TableBlock, ChartBlock, CodeBlock)):
+        return unit.body.bbox
     if not isinstance(unit, ReferenceGroup):
         return unit.bbox
     bboxes = [block.bbox for block in unit.blocks if block.bbox is not None]
@@ -130,10 +132,7 @@ def resolve_legacy_image_source(block: ImagePayloadBlock, asset_base_url: str) -
 
 def visual_body(block: VisualBlock) -> VisualBodyBlock:
     """返回严格视觉父块中的唯一 body。"""
-    for child in block.content:
-        if isinstance(child, (ImageBodyBlock, TableBodyBlock, ChartBodyBlock, CodeBodyBlock, AlgorithmBodyBlock)):
-            return child
-    raise ValueError(f"Missing visual body: {block.type}")
+    return block.body
 
 
 def sorted_annotations(block: VisualBlock, accepted_types: set[str]) -> list[VisualAnnotationBlock]:

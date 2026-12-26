@@ -132,7 +132,7 @@ Markdown 继续优先输出 table、chart 和 formula 的结构化内容。需�
 实现语义：
 
 - PDF / image page image：从源文件重新渲染页面。
-- 有有效 bbox 的 block image：从源页面渲染后按 bbox 裁剪。
+- 有效的块定位符从源页面裁图。图片、表格、图表和代码使用主体子块的 `bbox`，避免重复截取题注和脚注。其他块使用自身的 `bbox`。
 - 无有效 bbox 的 visual block：读取 doclib parsed 目录中的 image sidecar，并按请求格式生成临时 asset。
 - Markdown 中出现的非空 visual block locator 即表示该 block 支持 image 读取；源文件或 sidecar 在读取前被外部删除时，读取仍可能失败。
 - `read --output` 是 CLI 本地写文件行为，不是 doclib HTTP API 写文件行为。

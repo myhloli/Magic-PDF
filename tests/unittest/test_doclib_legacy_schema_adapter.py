@@ -344,7 +344,7 @@ def test_legacy_adapter_separates_office_blocks_with_synthetic_bbox_groups() -> 
 
 
 def test_doclib_cache_converts_schema_v1_pages_with_current_adapter(tmp_path: Path) -> None:
-    """验证 Doclib 历史调用点重新通过宿主适配器生成 2.0 page 字典。"""
+    """验证 Doclib 历史调用点重新通过宿主适配器生成当前 page 字典。"""
     payload = {
         "schema_version": "1.0",
         "pages": [
@@ -380,7 +380,7 @@ def test_doclib_cache_rejects_unknown_legacy_schema(tmp_path: Path) -> None:
 
 
 def test_doclib_cache_accepts_current_schema_without_legacy_conversion(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """验证当前 2.0 缓存直接读取页面，不进入旧版转换。"""
+    """验证当前 2.1 缓存直接读取页面，不进入旧版转换。"""
     from mineru.backend.postprocess import legacy_schema_adapter
 
     def unexpected_conversion(_page: dict) -> list[dict]:

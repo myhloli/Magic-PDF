@@ -3,7 +3,7 @@
 状态: Implemented
 
 共享类型由 `docvortex.schema` 唯一定义，`mineru.types` 重新导出。当前协议身份为
-`docvortex.middle` 或 `docvortex.model`，`schema_version="2.0"`；Python 属性 `schema_id`
+`docvortex.middle` 2.1 和 `docvortex.model` 2.0；Python 属性 `schema_id`
 序列化为 JSON 键 `schema`。`ParseResult` 只持有 MiddleJson，不保存或导出 ModelJson。
 
 ## 现行契约

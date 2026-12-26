@@ -23,12 +23,14 @@ Install stable with `"mineru>=4.0,<5"`, inserting extras after the package name 
 - `-o` file/directory semantics depend on the entrypoint. `mineru-kit parse` defaults to Markdown for one file; directory or multi-file inputs write to a directory.
 - Fields such as `_backend` and `pdf_info` in legacy results are not templates for 4.0. Read actual JSON using the [current output contract](output_files.md). Legacy artifacts are accepted only by explicitly supported compatibility readers; not every old JSON document can be passed to `ParseResult.from_dict()`.
 
-Legacy-result handling is scoped as follows:
+From 4.5.6, upgrade the SDK, server, and WebUI together. Middle JSON 2.1 uses the parent box for the whole visual group and requires a body box for PDF and OFD. Use the [body coordinates](output_files.md#locate-a-group-or-crop-just-the-body) for precise crops. Model JSON stays at 2.0.
 
-| Data | How 4.0 handles it |
+MinerU 4.5.6 requires `docvortex>=0.10.0,<0.11` and a matching WebUI version. When keeping or restoring MinerU 4.5.5, use `docvortex>=0.9.5,<0.10`. Mixing versions can break cache reads and change screenshot bounds and Content List coordinates.
+
+| Data | Behavior from 4.5.6 |
 | --- | --- |
-| Current shared protocol with a `schema` identity (`2.0`) | Read strictly by `ParseResult`, HTTP/ZIP, and Gradio; a payload that carries the current identity but fails validation is not retried as a legacy format |
-| Recognizable Doclib-cached history (3.4.5 `pdf_info` pages, `schema_version` `1.0`, or `2.0` without a `schema` key) | Converted in memory by the dedicated Doclib cache reader only; this does not extend to other entrypoints, and history files are not rewritten |
+| `docvortex.middle` 2.1 | `ParseResult`, HTTP/ZIP, and Gradio strictly validate the schema, version, and coordinates |
+| Recognizable Doclib caches (3.4.5 `pdf_info` pages, 1.0, legacy MinerU 2.0, or `docvortex.middle` 2.0) | Only the Doclib cache reader converts these in memory. Ordinary reads leave files unchanged. |
 | Old result JSON saved outside Doclib | Not guaranteed to load via `ParseResult.from_dict()`; re-parse the source document |
 | Old artifacts missing assets or new geometry data | Regenerate by re-parsing; changing a version number alone does not migrate a payload |
 

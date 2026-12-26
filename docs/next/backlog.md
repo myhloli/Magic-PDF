@@ -7,7 +7,7 @@
 
 - Tasks 是唯一异步解析接口，创建／查询／取消／上传响应独立；公共协议位于双语用户文档。
 - API 共享模型已集中在 `mineru/tasks/contracts.py`，Doclib 解析职责已拆分为入库、队列、执行、读取服务。
-- Middle JSON 采用 DocVortex schema 2.0；历史兼容仅限 Doclib 缓存。旧 HTTP 3.x 兼容计划已结束。
+- Middle JSON 采用 DocVortex schema 2.1；历史兼容仅限 Doclib 缓存。旧 HTTP 3.x 兼容计划已结束。
 - `mineru-kit version`、四档名称、页码规范和服务启动上限已有实现，不再按早期计划重做。
 - 结构优化 PR #5665 的完成记录已归档。
 

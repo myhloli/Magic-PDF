@@ -26,7 +26,20 @@ from ...parser.page_range import (
     normalize_page_range_input,
     parse_page_range_set,
 )
-from ...types import TIERS, BlockBase, BlockType, PageBlock, PageInfo, Tier, select_highest_cached_tier
+from ...types import (
+    TIERS,
+    BBox,
+    BlockBase,
+    BlockType,
+    ChartBlock,
+    CodeBlock,
+    ImageBlock,
+    PageBlock,
+    PageInfo,
+    TableBlock,
+    Tier,
+    select_highest_cached_tier,
+)
 from ..core.db import DatabaseManager
 from ..core.parse_artifacts import (
     accessible_file_for_sha256,
@@ -570,9 +583,9 @@ class ContentReadService:
                 block = _find_block_by_no(page, plan.target.block_no)
                 if block is None:
                     raise NotFoundError("block_not_found", f"Block {plan.target.block_no} not found.", "locator")
-                if block.bbox is None or _is_empty_bbox(block.bbox):
+                bbox = _block_image_bbox(block)
+                if bbox is None:
                     raise InvalidRequestError("bbox_not_available", "Block bbox is not available for image output.", "locator")
-                bbox = block.bbox
             artifact = doc.render_image(plan.target.page_no - 1, bbox=bbox, image_format=plan.image_format)
         return _write_temp_asset(
             self.data_dir,
@@ -770,9 +783,16 @@ def _is_empty_bbox(bbox: object) -> bool:
     return values[0] >= values[2] or values[1] >= values[3]
 
 
+def _block_image_bbox(block: BlockBase) -> BBox | None:
+    """定位符和源页截图共用主体框，避免裁入说明或相邻子图。"""
+    if isinstance(block, (ImageBlock, TableBlock, ChartBlock, CodeBlock)):
+        block = block.body
+    return None if _is_empty_bbox(block.bbox) else block.bbox
+
+
 def _resolve_block_image_source(block: BlockBase) -> _BlockImageSource | None:
     """优先选择原文矩形裁图，其次使用已物化的内嵌图片。"""
-    if not _is_empty_bbox(block.bbox):
+    if _block_image_bbox(block) is not None:
         return _BlockImageSource(kind="source_bbox")
     for payload in iter_image_payloads(block):
         if payload.image_base64:

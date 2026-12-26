@@ -1,6 +1,6 @@
 # API-backed Parser: `MinerUApiParser`
 
-`MinerUApiParser` 实现 `DocumentParser`，通过 [Tasks](https://opendatalab.github.io/MinerU/zh/usage/tasks/) 调用 API Server、Router 或 SaaS，返回严格 Middle JSON 2.0 的 `ParseResult`。它不使用 Doclib 结果缓存，也不自行选择是否允许远端上传。
+`MinerUApiParser` 实现 `DocumentParser`，通过 [Tasks](https://opendatalab.github.io/MinerU/zh/usage/tasks/) 调用 API Server、Router 或 SaaS，返回严格 Middle JSON 2.1 的 `ParseResult`。它不使用 Doclib 结果缓存，也不自行选择是否允许远端上传。
 
 ```python
 from mineru.parser import MinerUApiParser

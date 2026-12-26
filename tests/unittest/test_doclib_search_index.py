@@ -58,7 +58,7 @@ def _result(text: str = "needle", page_idx: int = 0) -> ParseResult:
     return ParseResult.from_dict(
         {
             "schema": "docvortex.middle",
-            "schema_version": "2.0",
+            "schema_version": "2.1",
             "is_full_document": True,
             "metadata": {"file_suffix": "docx", "producer": {"name": "mineru", "version": "4.2.2"}},
             "pages": [{"page_idx": page_idx, "blocks": blocks}],

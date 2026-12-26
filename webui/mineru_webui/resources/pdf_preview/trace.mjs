@@ -7,7 +7,6 @@ export function installTrace({ viewer, eventBus, container, sourceId, messages, 
     let sourcesByPage = new Map();
     let layoutByPage = new Map();
     let layoutBySource = new Map();
-    let layoutByBox = new Map();
     let traceableSources = new Set();
     let mergedEntries = new Map();
     let selectedId = "";
@@ -69,10 +68,8 @@ export function installTrace({ viewer, eventBus, container, sourceId, messages, 
     };
     // 物理身份包含原始页、顶层块号和完整子路径，跨页合并后仍能精确关联。
     const sourceKey = (source) => JSON.stringify([source.page_idx, source.block_index, source.child_path]);
-    // 视觉父块的物理区域由主体子块表示，同框查找限定在同一个原始顶层块。
-    const boxKey = (source) => JSON.stringify([source.page_idx, source.block_index, source.bbox]);
-    // 优先取精确来源，再解析视觉父块与主体子块共享的几何位置。
-    const layoutRegion = (source) => layoutBySource.get(sourceKey(source)) || layoutByBox.get(boxKey(source));
+    // 父块与主体共享布局标签和颜色，溯源范围仍使用各自的坐标。
+    const layoutRegion = (source) => layoutBySource.get(sourceKey(source));
     // 两侧预览都由共享 RGB 数值构造类型色，浅色类型的深色阶由 CSS 统一计算。
     const themeColor = (region) => {
         const color = region?.color || [0.35, 0.4, 0.45];
@@ -175,7 +172,6 @@ export function installTrace({ viewer, eventBus, container, sourceId, messages, 
         sourcesByPage = new Map();
         layoutByPage = new Map();
         layoutBySource = new Map();
-        layoutByBox = new Map();
         traceableSources = new Set();
         mergedEntries = new Map();
         for (const entry of entries) {
@@ -196,8 +192,10 @@ export function installTrace({ viewer, eventBus, container, sourceId, messages, 
         }
         for (const region of regions) {
             layoutBySource.set(sourceKey(region), region);
-            const previous = layoutByBox.get(boxKey(region));
-            if (!previous || region.child_path.length > previous.child_path.length) layoutByBox.set(boxKey(region), region);
+            // 视觉主体之前可能有多条说明，按类型挂接父块，不能假定子路径为 [0]。
+            if (region.type.endsWith("_body") && region.child_path.length === 1) {
+                layoutBySource.set(sourceKey({ ...region, child_path: [] }), region);
+            }
             if (!layoutByPage.has(region.page_idx)) layoutByPage.set(region.page_idx, []);
             layoutByPage.get(region.page_idx).push(region);
         }
@@ -408,6 +406,11 @@ export function installTrace({ viewer, eventBus, container, sourceId, messages, 
             box.source = source;
             const region = layoutRegion(source);
             box.dataset.sourceKey = sourceKey(region || source);
+            // 扩出的父框仅供正文侧选中高亮，避免截获相邻子图或框间空白的点击。
+            if (source.child_path?.length === 0 && region?.type.endsWith("_body")
+                && region.bbox.some((value, index) => value !== bbox[index])) {
+                box.inert = true;
+            }
             box.style.setProperty("--trace-color", themeColor(region));
             box.traceIds = ids;
             const description = [messages.trace_source, pageIdx + 1, labelsBySource.get(sourceKey(source))]
