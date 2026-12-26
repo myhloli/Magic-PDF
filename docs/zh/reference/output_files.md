@@ -105,7 +105,7 @@ full_markdown = render_markdown(result.middle_json, mode=RenderMode.FULL)
 
 所有 PDF tier 的同步和异步分析都会写入 `extensions.docvortex_layout`。扩展版本为 1，`pages` 包含源 `page_idx`、`width_pt`、`height_pt` 及可选的 `image_rotations`。宽高按 bbox 的可见方向，以 pt 为单位四舍五入为正整数，例如 `342.5` 保存为 `343`。读取当前协议中的浮点宽高时也使用该规则。选页、空白页、多窗口和分页缓存汇总按源页号保留几何。导出只需要 MiddleJson 和图片素材。
 
-### 定位整组内容或单独裁图
+### 定位整组内容或单独裁图 {#visual-block-bounds}
 
 Middle JSON 2.1 中，`image`、`table`、`chart`、`code` 的一级 `bbox` 是主体与同页已绑定题注、脚注的最小外接矩形。
 PDF 和 OFD 要求主体有坐标，说明可以缺坐标。共享图注可能让整体框覆盖相邻子图。

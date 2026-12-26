@@ -135,7 +135,7 @@ TextSpan 中保持原文。renderer 在目标格式边界执行转义，不反�
 `<text style="...">` 私有协议。图片 sidecar、bbox、score 和字体信息也不属于
 InlineSpan。
 
-## 容器约束
+## 容器约束 {#block-containers}
 
 公开 discriminator 共 29 个，其中新增 `algorithm_body`。视觉父块必须且只能有
 一个 body：

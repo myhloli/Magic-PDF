@@ -23,7 +23,7 @@
 - `-o` 的文件/目录含义依入口而异。`mineru-kit parse` 单文件默认 Markdown；目录或多文件输入输出到目录。
 - 旧结果中的 `_backend`、`pdf_info` 等字段不能作为 4.0 文档结构模板。按[当前输出协议](output_files.md)读取实际 JSON；历史产物只在明确支持的兼容读取路径中使用，不承诺所有旧 JSON 可直接传给 `ParseResult.from_dict()`。
 
-从 4.5.6 起，请配套升级 SDK、服务端和 WebUI。Middle JSON 2.1 用父框定位完整视觉实体，PDF/OFD 必须提供主体框。按原范围裁图请改读 [主体坐标](output_files.md#定位整组内容或单独裁图)。Model JSON 仍为 2.0。
+从 4.5.6 起，请配套升级 SDK、服务端和 WebUI。Middle JSON 2.1 用父框定位完整视觉实体，PDF/OFD 必须提供主体框。按原范围裁图请改读 [主体坐标](output_files.md#visual-block-bounds)。Model JSON 仍为 2.0。
 
 MinerU 4.5.6 要求 `docvortex>=0.10.0,<0.11`，WebUI 与 MinerU 版本须一致。保留或回滚到 MinerU 4.5.5 时，配套使用 `docvortex>=0.9.5,<0.10`。混装会影响旧缓存读取、主体截图和 Content List 坐标。
 
