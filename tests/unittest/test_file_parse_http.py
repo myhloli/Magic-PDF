@@ -97,7 +97,8 @@ def test_file_parse_filename_is_metadata_over_tcp(live_service: _LiveService, tm
             assert response.status_code == 200, response.text
             assert 'filename="outside.zip"' in response.headers["content-disposition"]
             with zipfile.ZipFile(io.BytesIO(response.content)) as archive:
-                markdown = archive.read("markdown.md")
+                # 表格 Markdown 会转义下划线，比较还原后的两种来源标记。
+                markdown = archive.read("markdown.md").replace(rb"\_", b"_")
                 assert b"UPLOADED_BYTES" in markdown and b"SERVER_SENTINEL" not in markdown
                 assert json.loads(archive.read("middle_json.json"))["extensions"]["mineru"]["tier"] == "flash"
             assert sentinel.read_bytes() == server_data

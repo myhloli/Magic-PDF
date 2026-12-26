@@ -5474,13 +5474,25 @@ def test_doclib_pdf_block_locator_crops_source_pdf(tmp_path: Path) -> None:
         assert image.height > 0
 
 
-def test_doclib_image_block_locator_crops_source_image_at_original_resolution(tmp_path: Path) -> None:
+@pytest.mark.parametrize("with_caption", [False, True])
+def test_doclib_image_block_locator_crops_source_image_at_original_resolution(tmp_path: Path, with_caption: bool) -> None:
+    """一级定位符按原图分辨率裁取主体，外框中的题注不重复出现在截图里。"""
     sha256 = "b" * 64
     tier = "standard"
     source_path = tmp_path / "source.png"
     Image.new("RGB", (1000, 500), color="white").save(source_path)
     page = _image_page("internal/not-persisted.png")
-    page.blocks[0].content[0].bbox = (0.0, 0.0, 1.0, 1.0)  # type: ignore[union-attr]
+    page.blocks[0].content[0].bbox = (0.0, 0.2 if with_caption else 0.0, 1.0, 1.0)  # type: ignore[union-attr]
+    if with_caption:
+        page.blocks[0].content.insert(
+            0,
+            ImageAnnotationBlock(
+                type=BlockType.IMAGE_CAPTION,
+                index=1,
+                bbox=(0.0, 0.0, 1.0, 0.15),
+                content=_inline("Figure"),
+            ),
+        )
     page.blocks[0].bbox = (0.0, 0.0, 1.0, 1.0)
     db = _FakeDB(
         parses=[],
@@ -5510,7 +5522,7 @@ def test_doclib_image_block_locator_crops_source_image_at_original_resolution(tm
     assert asset is not None
     assert asset.mime_type == "image/png"
     with Image.open(asset.path) as image:
-        assert image.size == (1000, 500)
+        assert image.size == (1000, 400 if with_caption else 500)
 
 
 def test_doclib_office_image_asset_transcodes_to_requested_format(tmp_path: Path) -> None:

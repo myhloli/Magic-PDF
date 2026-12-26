@@ -915,7 +915,7 @@ def test_persist_and_render_all_gradio_download_formats(tmp_path: Path) -> None:
     result = ParseResult(middle_json=_middle_json())
     artifacts = persist_parse_result(result, source, output_root=tmp_path / "output", page_range="")
 
-    assert artifacts.middle_json_path.read_text(encoding="utf-8").find('"schema_version": "2.0"') >= 0
+    assert json.loads(artifacts.middle_json_path.read_text(encoding="utf-8"))["schema_version"] == "2.1"
     assert not (artifacts.root / "origin.pdf").exists()
     assert artifacts.prepared_source is None
     assert not (artifacts.root / "layout.pdf").exists()

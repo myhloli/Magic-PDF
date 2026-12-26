@@ -40,7 +40,9 @@ def _convert_fixture_family(path: Path, family: str) -> None:
     metadata = source["metadata"]
     product = source["extensions"]["mineru"]
     effort = {"flash": "flash", "basic": "medium", "standard": "high", "advanced": "xhigh"}[product["tier"]]
-    if family == "v2":
+    if family == "docvortex_v2":
+        output = {**source, "schema_version": "2.0"}
+    elif family == "v2":
         output = {
             "schema_version": "2.0",
             "pages": source["pages"],
@@ -77,7 +79,7 @@ def _convert_fixture_family(path: Path, family: str) -> None:
     path.write_text(json.dumps(output))
 
 
-@pytest.mark.parametrize("family", ["345", "v1", "v2"])
+@pytest.mark.parametrize("family", ["345", "v1", "v2", "docvortex_v2"])
 def test_historical_cache_rebuilds_fts_and_default_tier(tmp_path: Path, family: str) -> None:
     """历史缓存参与全文索引重建和默认档位选择，读取不修改源批次。"""
 
@@ -102,7 +104,7 @@ def test_historical_cache_rebuilds_fts_and_default_tier(tmp_path: Path, family: 
     asyncio.run(verify())
 
 
-@pytest.mark.parametrize("legacy_family", ["345", "v1"])
+@pytest.mark.parametrize("legacy_family", ["345", "v1", "docvortex_v2"])
 def test_all_supported_formats_compact_to_current_protocol(tmp_path: Path, legacy_family: str) -> None:
     """混合三种协议的兼容批次合并后只输出新协议，重复页保留最新正文。"""
 
@@ -123,7 +125,7 @@ def test_all_supported_formats_compact_to_current_protocol(tmp_path: Path, legac
             path = _cache_path(tmp_path, "3-6", 3000)
             payload = json.loads(path.read_text())
             assert payload["schema"] == "docvortex.middle"
-            assert payload["schema_version"] == "2.0"
+            assert payload["schema_version"] == "2.1"
             assert "file_suffix" not in payload and "effort" not in payload
             assert payload["metadata"]["producer"]["version"] == __version__
             assert [page["page_idx"] for page in payload["pages"]] == [2, 3, 4, 5]
@@ -286,7 +288,7 @@ async def _legacy_store(
         await db.close()
 
 
-@pytest.mark.parametrize("family", ["current", "345", "v1", "v2"])
+@pytest.mark.parametrize("family", ["current", "345", "v1", "v2", "docvortex_v2"])
 def test_old_cache_hits_exports_and_serializes_without_mutating_storage(tmp_path: Path, family: str) -> None:
     """旧结果正常命中、导出和查询，返回新格式而文件与数据库始终保留旧名称。"""
 

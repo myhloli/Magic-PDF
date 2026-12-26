@@ -9,7 +9,7 @@ MinerU 将复杂 PDF、扫描件、图片及各类办公与网页文档转化为
 ## 架构与单一真相源
 
 - **双仓分工（单向依赖 `MinerU -> DocVortex` 公开接口）**：
-  - `docvortex`（Python + Rust）独立拥有原生文档解析、PDF 基础访问/长页分页准备、共享 Schema 2.0、
+  - `docvortex`（Python + Rust）独立拥有原生文档解析、PDF 基础访问/长页分页准备、共享 Model JSON 2.0 与 Middle JSON 2.1、
     确定性后处理、素材、七种通用渲染
     （Markdown/HTML/LaTeX/DOCX/EPUB/PDF/Structured Content）与导出，不得反向依赖 MinerU。
   - `MinerU` 专注 AI 推理（Layout/OCR/MFR/Table/VLM/Hybrid）、
@@ -59,7 +59,8 @@ MinerU 将复杂 PDF、扫描件、图片及各类办公与网页文档转化为
    生产者版本位于 `metadata.producer.version`。
    原生解析路径允许已设计的局部质量增强（如低置信度布局回落、单字异常修复），
    但不得破坏显式策略边界或无控制地退化为整页 OCR。
-3. **协议、缓存与坐标一致性**：通用 SDK、HTTP 与 ZIP 严格读写共享 Middle JSON 2.0；
+3. **协议、缓存与坐标一致性**：通用 SDK、HTTP 与 ZIP 严格读写共享 Middle JSON 2.1，
+   PDF/OFD 视觉父框取同页子框的最小外接矩形，主体框必填，截图与派生输出保留主体坐标。
    历史协议兼容仅限定在 Doclib 持久化缓存读取边界（`mineru/doclib/core/middle_json.py`）。
    渲染与导出不得修改原始语义树，也不得依赖已关闭的 PDFium 对象或源文件。
    SQLite 迁移、缓存覆盖、compaction、FTS 索引与冻结分页坐标必须保持原子性与一致。

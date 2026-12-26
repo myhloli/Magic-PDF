@@ -21,18 +21,17 @@
     if (config.pdfPageSync) window.__mineruPreviewScroll = motion;
     // 使用完整物理身份索引原始布局，避免合并正文丢失各来源的类型色。
     const sourceKey = (source) => JSON.stringify([source.page_idx, source.block_index, source.child_path]);
-    // 视觉父块通过同一顶层块的主体区域取得主题色。
-    const boxKey = (source) => JSON.stringify([source.page_idx, source.block_index, source.bbox]);
     const regionsBySource = new Map();
-    const regionsByBox = new Map();
     for (const region of config.layoutRegions || []) {
         regionsBySource.set(sourceKey(region), region);
-        const previous = regionsByBox.get(boxKey(region));
-        if (!previous || region.child_path.length > previous.child_path.length) regionsByBox.set(boxKey(region), region);
+        // 父块不单独绘制布局框，按同页同索引的唯一主体着色，不依赖两者共框。
+        if (region.type?.endsWith("_body") && region.child_path.length === 1) {
+            regionsBySource.set(sourceKey({ ...region, child_path: [] }), region);
+        }
     }
     // 合并目标切换来源时同步正文与来源页控件的颜色，颜色只写入自有 CSS 变量。
     const setTheme = (node, source) => {
-        const region = regionsBySource.get(sourceKey(source)) || regionsByBox.get(boxKey(source));
+        const region = regionsBySource.get(sourceKey(source));
         const color = region?.color || [0.35, 0.4, 0.45];
         node.style.setProperty("--trace-color", `rgb(${color.map(value => Math.round(value * 255)).join(" ")})`);
     };

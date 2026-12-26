@@ -348,17 +348,19 @@ def _render_html(artifacts: RunArtifacts, *, public_base_url: str, include_sourc
     """把已物化语义树渲染为使用当前 Gradio 静态图片地址的独立 HTML。"""
     if urlsplit(public_base_url).scheme not in {"http", "https"} or not urlsplit(public_base_url).netloc:
         raise ValueError("HTML rendering requires the current Gradio HTTP base URL")
-    result = ParseResult.from_json(artifacts.middle_json_path.read_text(encoding="utf-8"))
+    middle_json = ParseResult.from_json(artifacts.middle_json_path.read_text(encoding="utf-8")).middle_json
     if include_source_map:
         from mineru.integrations.source_geometry import source_page
 
         # 预览的 HTML 来源和布局层共用原文坐标，下载和持久化产物保持矫正版面。
-        result.middle_json.pages = [source_page(page, result.middle_json.extensions) for page in result.pages]
+        # 页外主体可在投影中失去坐标。临时视图只提供溯源，不写回严格的持久化文档。
+        pages = [source_page(page, middle_json.extensions) for page in middle_json.pages]
+        middle_json = middle_json.model_copy(update={"pages": pages})
     asset_base_url = f"{public_base_url.rstrip('/')}/gradio_api/file={quote(artifacts.root.as_posix(), safe='/:')}"
     document = cast(
         str,
         render(
-            result.middle_json,
+            middle_json,
             RenderFormat.HTML,
             options=HtmlRenderOptions(
                 standalone=True,
@@ -369,7 +371,7 @@ def _render_html(artifacts: RunArtifacts, *, public_base_url: str, include_sourc
         ),
     )
     if include_source_map:
-        return _add_trace_preview(document, artifacts, middle_json=result.middle_json, public_base_url=public_base_url)
+        return _add_trace_preview(document, artifacts, middle_json=middle_json, public_base_url=public_base_url)
     return document
 
 

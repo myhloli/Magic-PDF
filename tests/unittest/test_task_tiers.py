@@ -387,8 +387,10 @@ def test_native_csv_filename_and_storage_boundary(tmp_path: Path, deployment: st
             for item in result["files"]:
                 assert item["parse"]["tier"] == "flash"
                 archive = await _archive(client, item)
-                assert b"UPLOADED_BYTES" in archive["markdown.md"]
-                assert b"SERVER_SENTINEL" not in archive["markdown.md"]
+                # 表格 Markdown 会转义下划线，比较还原后的两种来源标记。
+                markdown = archive["markdown.md"].replace(rb"\_", b"_")
+                assert b"UPLOADED_BYTES" in markdown
+                assert b"SERVER_SENTINEL" not in markdown
                 middle = json.loads(archive["middle_json.json"])
                 assert middle["extensions"]["mineru"]["tier"] == "flash"
             assert all("tier" not in body for _host, body in submissions)

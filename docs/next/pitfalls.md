@@ -16,7 +16,7 @@ Standard → Basic → Flash → Advanced 选择；仅开放 Advanced 时才默�
 
 ## 历史兼容只在缓存读取边界
 
-ParseResult 与 HTTP/ZIP 严格验证共享 schema 2.0。旧格式只通过 Doclib 的
+ParseResult 与 HTTP/ZIP 严格验证 Middle JSON 2.1。旧格式只通过 Doclib 的
 `read_cached_middle_json(path)` 转换。缓存读取、覆盖、命中和 compaction 必须使用同一入口。
 修改几何或素材后同时验证序列化、素材引用和真实导出，不能只比较结构数量。
 

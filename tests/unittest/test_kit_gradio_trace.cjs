@@ -150,7 +150,7 @@ const checkHtmlNavigation = (
 (${htmlScript})(${JSON.stringify({
         pageLabels: ["Source page", "来源页"], documentId: "one", parentOrigin: configuredOrigin, initialPageIdx: 2,
         layoutRegions: [
-            { ...entry.sources[0], child_path: [0], color: [0.2, 0.4, 0.9] },
+            { ...entry.sources[0], type: "image_body", child_path: [1], bbox: [0.2, 0.1, 0.6, 0.16], color: [0.2, 0.4, 0.9] },
             { ...entry.sources[1], color: [0.6, 0.05, 0.3] },
             { ...entry.sources[2], color: [0, 0.6, 0.1] }
         ]
@@ -572,6 +572,25 @@ emitMerge({ ...mergeInit, entries: [shortChain] });
 flushConnections();
 assert.equal(overlay.children.length, 1);
 assert.deepEqual(overlay.children[0].children.map(node => node.tagName), ["line", "circle", "circle"]);
+// 扩大后的父框保留独立高亮区域，颜色和布局标签来自第二个子块中的主体。
+const bodySource = { ...chain.sources[0], child_path: [1] };
+const groupSource = { ...bodySource, child_path: [], bbox: [0.04, 0.3, 0.94, 0.82] };
+emitMerge({
+    ...mergeInit,
+    entries: [{ id: "group", depth: 0, sources: [groupSource] }, { id: "body", depth: 1, sources: [bodySource] }],
+    layoutRegions: [{ ...bodySource, type: "chart_body", index: 4, color: [0.6, 0.05, 0.3] }]
+});
+emitMerge({ type: "select", id: "group", pageIdx: 2, scroll: false });
+flushConnections();
+const groupHit = pageViews[0].div.querySelector(".mineru-trace-layer");
+const [groupBox, bodyBox] = groupHit.children;
+assert.equal(groupBox.dataset.traceId, "group");
+assert.equal(groupBox.inert, true);
+assert.equal(bodyBox.dataset.traceId, "body");
+assert.ok(!bodyBox.inert);
+assert.equal(groupBox.dataset.sourceKey, bodyBox.dataset.sourceKey);
+assert.equal(groupBox.style["--trace-color"], "rgb(153 13 77)");
+assert.notEqual(groupBox.style.width, bodyBox.style.width);
 // 单来源与失败的合并目标都不产生连线，清理时撤销旧帧并解绑观察器。
 emitMerge({ ...mergeInit, entries: [single] });
 emitMerge({ type: "select", id: "single", pageIdx: 2 });

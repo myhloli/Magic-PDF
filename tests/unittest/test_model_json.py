@@ -131,7 +131,7 @@ def test_middle_json_rejects_missing_or_non_boolean_full_document_flag(invalid_v
         "pages": [],
         "metadata": {"file_suffix": "pdf", "producer": {"name": "mineru", "version": "3.4.0"}},
         "schema": "docvortex.middle",
-        "schema_version": "2.0",
+        "schema_version": "2.1",
         "extensions": {"mineru": {"tier": "flash", "parse_mode": "txt"}},
     }
     if invalid_value is not None:

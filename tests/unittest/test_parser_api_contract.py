@@ -107,7 +107,7 @@ def _model_payload() -> dict[str, Any]:
 
 
 def _current_payload(pages: list[dict[str, Any]], **extra: Any) -> dict[str, Any]:
-    """构造严格 Middle JSON 2.0 API envelope。"""
+    """构造严格 Middle JSON 2.1 API envelope。"""
     payload: dict[str, Any] = {
         "schema_version": MIDDLE_JSON_SCHEMA_VERSION,
         "pages": pages,

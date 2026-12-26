@@ -40,7 +40,7 @@ def _result(angle: int = 270) -> tuple[ParseResult, bytes, str]:
     middle = MiddleJson.from_dict(
         {
             "schema": "docvortex.middle",
-            "schema_version": "2.0",
+            "schema_version": "2.1",
             "is_full_document": False,
             "metadata": {"file_suffix": "pdf", "producer": {"name": "mineru", "version": "test"}},
             "extensions": {
@@ -212,6 +212,23 @@ def test_save_rejects_missing_assets_before_writing(location: str) -> None:
         result.save(RejectWriter())
 
 
+@pytest.mark.parametrize("include_images", [False, True])
+def test_client_rejects_old_middle_in_valid_zip(include_images: bool) -> None:
+    """即便没有需要扩框的说明，也必须按协议身份拒绝旧版服务端的结果。"""
+    result, _, _ = _result()
+    entries = _entries(build_default_zip(result))
+    payload = json.loads(entries["middle_json.json"])
+    assert payload["schema_version"] == "2.1"
+    payload["schema_version"] = "2.0"
+    entries["middle_json.json"] = json.dumps(payload).encode()
+    buffer = BytesIO()
+    with zipfile.ZipFile(buffer, "w") as archive:
+        for name, data in entries.items():
+            archive.writestr(name, data)
+    with pytest.raises(api_client._V1APIError, match=r"docvortex.middle schema version 2\.1"):
+        api_client._parse_result_from_zip_bytes(buffer.getvalue(), include_images=include_images)
+
+
 @pytest.mark.parametrize("source", ["images/missing.png", "../escape.png"])
 def test_client_rejects_missing_or_unsafe_markup_asset(source: str) -> None:
     """请求图片时，表内引用与直接引用遵守同样的完整性和路径检查。"""
@@ -260,7 +277,7 @@ def test_save_and_restore_leave_code_image_literals_unchanged() -> None:
                 "guess_lang": "html",
                 "index": 3,
                 "bbox": [0.1, 0.1, 0.9, 0.8],
-                "content": [{"type": "code_body", "index": 3, "content": literal}],
+                "content": [{"type": "code_body", "index": 3, "bbox": [0.1, 0.1, 0.9, 0.8], "content": literal}],
             }
         )
     )

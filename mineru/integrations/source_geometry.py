@@ -6,7 +6,7 @@ import math
 from collections.abc import Mapping
 from typing import Any
 
-from ..types import BBox, BlockBase, PageInfo
+from ..types import BBox, BlockBase, ChartBlock, CodeBlock, ImageBlock, PageInfo, TableBlock
 
 __all__ = ["SOURCE_TRANSFORMS", "remap_source_transforms", "source_page"]
 
@@ -64,7 +64,10 @@ def source_page(page: PageInfo, extensions: Mapping[str, Any]) -> PageInfo:
             for child in content:
                 if isinstance(child, BlockBase):
                     project(child)
-        if block.bbox is not None:
+        if isinstance(block, (ImageBlock, TableBlock, ChartBlock, CodeBlock)):
+            # 透视变换和裁边后，原整体框的投影可能大于实际可见子框的外接矩形。
+            block.bbox = block.enclosing_bbox()
+        elif block.bbox is not None:
             block.bbox = _source_bbox(block.bbox, matrix)
 
     view = page.model_copy(deep=True)

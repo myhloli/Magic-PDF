@@ -142,7 +142,7 @@ def test_paired_views_use_one_parse_and_keep_original(tmp_path: Path, monkeypatc
         json.dumps(
             {
                 "schema": "docvortex.middle",
-                "schema_version": "2.0",
+                "schema_version": "2.1",
                 "metadata": {"file_suffix": "docx", "producer": {"name": "mineru", "version": "4.4.6"}},
                 "is_full_document": True,
                 "pages": [{"page_idx": 0, "blocks": blocks}],

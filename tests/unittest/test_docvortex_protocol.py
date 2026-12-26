@@ -6,7 +6,48 @@ from pydantic import ValidationError
 from docvortex.schema import DocumentMetadata, Producer, MiddleJson, PageInfo, TextBlock, TextSpan, ImageBodyBlock, ImageBlock
 from mineru.integrations.docvortex import MinerUMetadata, build_metadata, validate_mineru_metadata, with_mineru_metadata
 from mineru.parser import ParseResult
-from mineru.render.structured_content import render_structured_content
+from mineru.render import render_content_list, render_content_list_v2, render_structured_content
+
+
+@pytest.mark.parametrize("kind", ["image", "table", "chart", "code", "algorithm"])
+def test_visual_exports_keep_only_body_coordinates(kind: str) -> None:
+    """一级框扩大后，三种派生输出仍定位主体，标题在前且脚注可重复或无框。"""
+    family = "code" if kind == "algorithm" else kind
+    spans = [{"type": "text", "content": "annotation"}]
+    body = {"type": kind + "_body", "index": 1, "bbox": [0.2, 0.3, 0.8, 0.6], "content": "x"}
+    if kind == "algorithm":
+        body["content"] = spans
+    elif kind in ("table", "chart"):
+        body["content"] = "<table><tr><td>42</td></tr></table>"
+    visual = {
+        "type": family,
+        "index": 1,
+        "bbox": [0.1, 0.1, 0.9, 0.9],
+        "content": [
+            {"type": family + "_caption", "index": 0, "bbox": [0.1, 0.1, 0.9, 0.2], "content": spans},
+            body,
+            {"type": family + "_footnote", "index": 2, "bbox": [0.2, 0.7, 0.8, 0.9], "content": spans},
+            {"type": family + "_footnote", "index": 3, "content": spans},
+        ],
+    }
+    if family == "code":
+        visual["sub_type"] = kind
+        if kind == "code":
+            visual["guess_lang"] = "python"
+    doc = MiddleJson(
+        metadata={"file_suffix": "pdf", "producer": {"name": "mineru", "version": "test"}},
+        pages=[{"page_idx": 3, "blocks": [visual]}],
+        is_full_document=False,
+    )
+    before = doc.to_dict()
+    assert render_content_list(doc)[0]["bbox"] == [200, 300, 800, 600]
+    assert render_content_list_v2(doc)[0][0]["bbox"] == [200, 300, 800, 600]
+    item = render_structured_content(doc)["pages"][0]["blocks"][0]
+    assert item["bbox"] == body["bbox"]
+    assert item["captions"][0]["bbox"] == [0.1, 0.1, 0.9, 0.2]
+    assert item["footnotes"][0]["bbox"] == [0.2, 0.7, 0.8, 0.9]
+    assert "bbox" not in item["footnotes"][1]
+    assert doc.to_dict() == before
 
 
 def _document() -> MiddleJson:

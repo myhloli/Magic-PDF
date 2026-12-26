@@ -1171,7 +1171,7 @@ def _pages_from_middle_json(mid_json: dict[str, Any] | None) -> list[PageInfo]:
 
 
 def _parse_result_from_middle_json(mid_json: dict[str, Any]) -> ParseResult:
-    """严格恢复共享 Middle JSON 2.0，历史缓存兼容仅属于 Doclib 读取边界。"""
+    """严格恢复当前 Middle JSON，历史缓存兼容仅属于 Doclib 读取边界。"""
     if not isinstance(mid_json, dict):
         raise _V1APIError("invalid_middle_json_output", "middle_json output must be a JSON object")
     try:

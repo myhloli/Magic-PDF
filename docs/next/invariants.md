@@ -11,7 +11,7 @@ DocVortex 唯一拥有原生文档解析、PDF 基础访问、schema、确定性
 MinerU 保留模型推理、产品策略、可选 LLM 增强和 Content List V1/V2，不导入 DocVortex 私有实现。
 所有 PDFium 调用遵守共享锁和资源管理；跨进程只传递字节及物化数据。
 
-Middle JSON 的 schema 身份、2.0 版本、metadata 和 Block/InlineSpan 约束见
+Model JSON 2.0 和 Middle JSON 2.1 的 schema 身份、metadata 和 Block/InlineSpan 约束见
 [现行规范](middle-json/README.md)。仅 Doclib 已持久化缓存允许历史转换。
 渲染与写出不得修改原语义树，也不能依赖已关闭的源 PDF。
 

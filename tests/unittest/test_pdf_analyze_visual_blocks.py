@@ -1222,6 +1222,10 @@ def test_doc_analyze_effort_annotation_exposes_only_supported_values() -> None:
         "odt",
         "ods",
         "odp",
+        "tex",
+        "pages",
+        "numbers",
+        "key",
     )
     assert get_args(get_type_hints(analyze.doc_analyze)["effort"]) == expected_efforts
     assert get_args(get_type_hints(analyze.aio_doc_analyze)["effort"]) == expected_efforts

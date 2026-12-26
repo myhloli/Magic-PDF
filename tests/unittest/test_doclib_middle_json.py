@@ -68,6 +68,45 @@ def _legacy_v2() -> dict:
     }
 
 
+@pytest.mark.parametrize("with_schema", [True, False])
+@pytest.mark.parametrize("has_body_bbox", [True, False])
+def test_v2_visual_geometry_upgrade_is_cache_only(with_schema: bool, has_body_bbox: bool) -> None:
+    """两种旧封装先恢复主体语义，再按原说明扩框，不在严格入口接受或改写旧数据。"""
+    payload = _legacy_v2()
+    if with_schema:
+        payload = {**read_legacy_middle_json(payload).to_dict(), "schema_version": "2.0"}
+    table = payload["pages"][0]["blocks"][2]
+    body = table["content"][0]
+    if not has_body_bbox:
+        body.pop("bbox")
+    table["content"].insert(
+        0,
+        {
+            "type": "table_caption",
+            "bbox": [0.05, 0.4, 0.95, 0.48],
+            "content": [{"type": "text", "content": "Table"}],
+        },
+    )
+    before = deepcopy(payload)
+    doc = read_legacy_middle_json(payload)
+    assert payload == before
+    assert doc.schema_version == "2.1"
+    visual = doc.pages[0].blocks[2]
+    assert visual.bbox == (0.05, 0.4, 0.95, 0.8)
+    assert visual.body.bbox == tuple(table["bbox"])
+    assert visual.cell_merge == [0, 1]
+    assert read_legacy_middle_json(doc.to_dict()) == doc
+    with pytest.raises(ValueError):
+        ParseResult.from_dict(payload)
+    body["bbox"] = [0.3, 0.5, 0.8, 0.75]
+    with pytest.raises(ValueError, match="bbox"):
+        read_legacy_middle_json(payload)
+    current = doc.to_dict()
+    del current["pages"][0]["blocks"][2]["content"][1]["bbox"]
+    with pytest.raises(ValueError, match="requires bbox"):
+        read_legacy_middle_json(current)
+
+
 def _legacy_345(*, wrapped: bool = False) -> dict:
     """构造真实旧字段布局及非连续页号，版本保留发行标签中的 3.4.4。"""
     pages = [

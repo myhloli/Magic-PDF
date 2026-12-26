@@ -23,12 +23,14 @@
 - `-o` 的文件/目录含义依入口而异。`mineru-kit parse` 单文件默认 Markdown；目录或多文件输入输出到目录。
 - 旧结果中的 `_backend`、`pdf_info` 等字段不能作为 4.0 文档结构模板。按[当前输出协议](output_files.md)读取实际 JSON；历史产物只在明确支持的兼容读取路径中使用，不承诺所有旧 JSON 可直接传给 `ParseResult.from_dict()`。
 
-历史结果的兼容范围如下：
+从 4.5.6 起，请配套升级 SDK、服务端和 WebUI。Middle JSON 2.1 用父框定位完整视觉实体，PDF/OFD 必须提供主体框。按原范围裁图请改读 [主体坐标](output_files.md#定位整组内容或单独裁图)。Model JSON 仍为 2.0。
 
-| 数据情况 | 4.0 的处理方式 |
+MinerU 4.5.6 要求 `docvortex>=0.10.0,<0.11`，WebUI 与 MinerU 版本须一致。保留或回滚到 MinerU 4.5.5 时，配套使用 `docvortex>=0.9.5,<0.10`。混装会影响旧缓存读取、主体截图和 Content List 坐标。
+
+| 数据情况 | 4.5.6 起的处理方式 |
 | --- | --- |
-| 带 `schema` 身份的当前共享协议（`2.0`） | 由 `ParseResult`、HTTP/ZIP 与 Gradio 严格读取；携带当前身份但校验失败的数据不会回退尝试旧协议 |
-| 可识别的 Doclib 历史缓存（3.4.5 `pdf_info` 页面、`schema_version` 为 `1.0`、或无 `schema` 键的 `2.0`） | 仅由 Doclib 专用缓存读取器在内存中转换；不代表其他入口兼容，也不改写历史文件 |
+| `docvortex.middle` 2.1 | `ParseResult`、HTTP/ZIP 与 Gradio 严格校验协议身份、版本与坐标 |
+| 可识别的 Doclib 历史缓存（3.4.5 `pdf_info` 页面、1.0、旧 MinerU 2.0、`docvortex.middle` 2.0） | 仅在 Doclib 读取缓存时做内存转换，普通读取保留原文件 |
 | Doclib 之外保存的旧结果 JSON | 不承诺 `ParseResult.from_dict()` 可以读取；请重新解析源文档 |
 | 缺少素材或新版几何信息的旧产物 | 重新解析生成；仅修改版本号不等于完成迁移 |
 
