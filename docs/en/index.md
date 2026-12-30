@@ -48,6 +48,21 @@ hide:
 [![Colab demo](https://img.shields.io/badge/Colab-Try_Now-f9ab00?style=flat-square&logo=googlecolab)](https://colab.research.google.com/gist/myhloli/a3cb16570ab3cfeadf9d8f0ac91b4fca/mineru_demo.ipynb)
 </p>
 
+<p class="mineru-hero__rankings">
+  <a href="https://trendshift.io/repositories/11174?utm_source=repository-badge&amp;utm_medium=badge&amp;utm_campaign=badge-repository-11174">
+    <img src="https://trendshift.io/api/badge/repositories/11174#only-light" alt="MinerU — GitHub Trending #1 Repository Of The Day" width="242" height="53">
+    <img src="https://trendshift.io/api/badge/repositories/11174?theme=dark#only-dark" alt="MinerU — GitHub Trending #1 Repository Of The Day" width="242" height="53">
+  </a>
+  <a href="https://trendshift.io/repositories/11174?utm_source=trendshift-badge&amp;utm_medium=badge&amp;utm_campaign=badge-trendshift-11174">
+    <img src="https://trendshift.io/api/badge/trendshift/repositories/11174/weekly?language=Python#only-light" alt="MinerU — Trendshift #1 Python Repository Of The Week" width="242" height="53">
+    <img src="https://trendshift.io/api/badge/trendshift/repositories/11174/weekly?language=Python&amp;theme=dark#only-dark" alt="MinerU — Trendshift #1 Python Repository Of The Week" width="242" height="53">
+  </a>
+  <a href="https://www.star-history.com/opendatalab/mineru">
+    <img src="https://api.star-history.com/badge?repo=opendatalab/MinerU&amp;type=rank#only-light" alt="MinerU — Star History Global Rank" width="180" height="53">
+    <img src="https://api.star-history.com/badge?repo=opendatalab/MinerU&amp;type=rank&amp;theme=dark#only-dark" alt="MinerU — Star History Global Rank" width="180" height="53">
+  </a>
+</p>
+
 </section>
 
 <figure class="mineru-showcase" markdown>

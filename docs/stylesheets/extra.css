@@ -162,7 +162,7 @@
   font-weight: 600;
 }
 
-.mineru-hero__actions, .mineru-hero__badges {
+.mineru-hero__actions, .mineru-hero__badges, .mineru-hero__rankings {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
@@ -196,7 +196,8 @@
   transform: translateY(-1px);
 }
 
-.mineru-hero__badges { gap: 0.45rem; }
+.mineru-hero__badges, .mineru-hero__rankings { gap: 0.45rem; }
+.mineru-hero__rankings img { display: block; }
 .mineru-hero__badges img { display: block; height: 22px; opacity: 0.88; }
 .mineru-hero__badges a:is(:hover, :focus-visible) img { opacity: 1; }
 
