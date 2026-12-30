@@ -155,7 +155,7 @@ Gradio 转换事件在原有输出末尾追加 Structured Content JSON 文本，
 
 图片名称使用从 0 开始的原始页索引和所属父块的 `type/index`，选取部分页面不会重新编号。解析生成的切图统一使用有损 WebP（`quality=90`、`method=0`）。例如，`images/page_1_image_3.webp` 表示原第 2 页、索引为 3 的图片块。整表截图的文件名形如 `page_1_table_3.webp`，表内图片按出现顺序命名为 `page_1_table_image_3_1.webp`、`page_1_table_image_3_2.webp`。代码和算法不生成截图。
 
-Markdown 和 JSON 下载包保留图片原格式，已有的 JPG、PNG 等素材也可保留原扩展名。LaTeX 下载包会将 WebP 转成 PNG 并同步更新 `.tex` 中的引用。历史任务不迁移，重新转换后使用上述命名。
+Markdown 和 JSON 下载包保留图片原格式。Word、PDF、EPUB 和 LaTeX 下载时会将普通有损 RGB WebP 转成 JPEG，将无损、带透明通道或扩展格式的 WebP 转成 PNG。LaTeX 下载包会同步更新 `.tex` 中的引用。历史任务不迁移，重新转换后使用上述命名。
 
 每次选择格式后，按钮会显示“准备中”，文件就绪后自动开始下载，无需再次点击。再次下载时，HTML 根据当前访问地址重新生成，其他格式复用已有文件；生成失败时显示错误并允许重试。清除、更换文件或重新解析会使旧下载请求失效。
 

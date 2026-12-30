@@ -38,12 +38,12 @@ def test_expected_transformers_conflict(
 
 
 def test_docvortex_version_range() -> None:
-    """锁定支持 WPS 输入且按当前公式导出 LaTeX 的 DocVortex 版本范围。"""
+    """锁定四种文档导出共用 WebP 转码策略的 DocVortex 版本范围。"""
     pyproject = Path(__file__).resolve().parents[2] / "pyproject.toml"
     dependencies = tomllib.loads(pyproject.read_text(encoding="utf-8"))["project"]["dependencies"]
     (docvortex,) = (req for req in map(Requirement, dependencies) if req.name == "docvortex")
     assert docvortex.marker is None
-    assert docvortex.specifier == SpecifierSet(">=0.11.2,<0.12")
+    assert docvortex.specifier == SpecifierSet(">=0.11.4,<0.12")
 
 
 def test_webgpu_dependency_is_shared_by_all_platforms() -> None:

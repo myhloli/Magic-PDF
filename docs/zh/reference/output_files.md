@@ -40,7 +40,9 @@ DocVortex 图片物化与命名规则。ZIP 文件名和正文成员组织仍由
 
 解析生成的切图统一使用有损 WebP（`quality=90`、`method=0`），例如 `images/page_0_image_1.webp`。读取素材时请使用 Markdown 或 JSON 中的实际路径。已有结果和其他来源的图片仍可能使用 PNG、JPEG 等格式。
 
-Tasks 和 WebUI 导出 LaTeX 压缩包时，会把引用的 WebP 转成 PNG 并更新 `.tex` 中的路径。一次请求同时导出默认结果和 LaTeX 时，同一张图可能有两份文件。Markdown 和 Middle JSON 仍引用 WebP，LaTeX 引用 PNG。
+为减小多图文档的体积，Word、PDF、EPUB 和 LaTeX 导出时会将普通有损 RGB WebP 转成 JPEG。这会再做一次有损压缩，图片像素尺寸保持不变。无损、带透明通道或扩展格式的 WebP 会转成 PNG。
+
+Tasks 和 WebUI 导出 LaTeX 压缩包时会同步更新 `.tex` 中的图片路径。同时请求默认结果和 LaTeX 时，压缩包会保留 Markdown 和 Middle JSON 引用的原始 WebP，以及 LaTeX 引用的 JPEG 或 PNG 副本。
 
 正文中的 `[IMG-1]` 链接指向同页的小图。每页重新编号，跨页或分批汇总时请用链接的 `url` 匹配目标的 `anchor`。例如，`page_idx=4` 的首个段内小图链接为 `#mineru-inline-p5-img-1`。
 

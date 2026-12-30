@@ -48,6 +48,11 @@ markdown = render(
 源码中引用现有 sidecar，DOCX、EPUB 与 PDF 需要读取相对图片 sidecar 时只能通过显式
 `asset_resolver` 获取字节。
 
+解析生成的切图使用有损 WebP（`quality=90`、`method=0`）。DOCX、PDF、EPUB 和 LaTeX 导出包
+共用 DocVortex 的图片转码策略。首块为 `VP8 ` 的普通 RGB 有损 WebP 转为 JPEG
+（质量 92、4:4:4、`optimize=True`），保留像素尺寸。无损、带透明通道或扩展格式的 WebP
+转为 PNG。转码只作用于导出副本，原始素材和显式指定格式的图片读取不受影响。
+
 ### 内部依赖边界
 
 `markdown.py`、`html.py`、`latex.py`、`docx.py`、`epub.py`、`pdf.py`、`content_list.py`、`content_list_v2.py` 和
@@ -109,8 +114,8 @@ document-wide target；Index 与 fragment 链接只跳转到真实目标。普�
 链接和路径均执行 TeX 转义。行内和行间公式直接使用 MiddleJson 中的当前内容。对于 TeX 输入，
 解析阶段只保存转换结果，导出时忽略旧扩展中的原式记录。
 
-解析生成的切图统一使用有损 WebP（`quality=90`、`method=0`）。Tasks 和 WebUI 导出 LaTeX 包时，
-会把这些 WebP 转成 PNG 并更新 TeX 引用。同一任务同时请求 `default` 和 `latex` 时，
+Tasks 和 WebUI 导出 LaTeX 包时，会按实际转码格式更新正文图和表内图的 TeX 引用。
+同一任务同时请求 `default` 和 `latex` 时，
 Markdown 和 JSON 仍引用原始 WebP，压缩包内同时保留两种素材。
 
 只返回源码的 `render_latex()` 只引用 `png`、`jpg/jpeg` 或 `pdf` 的安全 `image_path`。`asset_base_path` 相对于实际编译目录
@@ -140,7 +145,7 @@ docx_bytes = render_docx(
 其次使用 `image_base64`；仅有 `image_url` 时写入可点击链接而不下载。仅有
 `image_path` 时必须提供 `asset_resolver(relative_path) -> bytes`。必需图片缺失、路径
 不安全、格式损坏或任意外部 SVG 输入会抛出带 `page_idx/block_index/block_type` 的
-`DocxRenderError`；WebP 在内存中转为 PNG。MinerU 自己生成并通过安全子集校验的
+`DocxRenderError`。WebP 按共享策略在内存中转码。MinerU 自己生成并通过安全子集校验的
 WMF/EMF SVG 会写入 Office 2016 `asvg:svgBlip`，同时保留高密度 PNG fallback，现代
 Word/LibreOffice 可使用矢量资源，旧版 Office 仍能显示同尺寸后备图。
 
@@ -211,8 +216,8 @@ navigation document 优先使用第一个至少含一个真实标题目标的 `I
 表格/列表属性，删除活动内容、事件、来源样式及无法重写的资源。
 
 图片按 `image_path`、`image_base64`、`image_url` 的候选顺序处理。相对 `image_path` 和富 HTML
-相对 `img src` 只能经 `asset_resolver` 读取；data URI 会校验 MIME、签名和完整图片；WebP、BMP、
-TIFF 及安全 MinerU SVG fallback 规范化为 PNG，PNG/JPEG/GIF 保留，最终按内容 SHA-256 去重。
+相对 `img src` 只能经 `asset_resolver` 读取。data URI 会校验 MIME、签名和完整图片。WebP 按共享策略转码，
+BMP、TIFF 及安全 MinerU SVG fallback 规范化为 PNG，PNG/JPEG/GIF 保留，最终按内容 SHA-256 去重。
 renderer 不下载 `image_url`。路径缺失、resolver 抛错、图片损坏或远程图片都不会中断输出：图片
 主体省略，但已有结构内容、alt、caption、footnote 和识别文字继续可见，也不会生成虚构占位文案。
 

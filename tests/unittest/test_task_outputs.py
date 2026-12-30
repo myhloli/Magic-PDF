@@ -41,11 +41,14 @@ COMBINATIONS = [
 ]
 
 
-def _illustrated_result(image_format: str = "png") -> tuple[ParseResult, bytes]:
+def _illustrated_result(image_format: str = "png", *, lossless: bool = True) -> tuple[ParseResult, bytes]:
     """构造同时包含正文图、表格内图片和公式的严格语义结果。"""
     buffer = io.BytesIO()
     with Image.new("RGB", (12, 8), (20, 80, 150)) as image:
-        image.save(buffer, format=image_format, **({"lossless": True, "method": 0} if image_format == "webp" else {}))
+        if image_format == "webp":
+            image.save(buffer, "WEBP", lossless=lossless, quality=90, method=0)
+        else:
+            image.save(buffer, format=image_format)
     data = buffer.getvalue()
     uri = f"data:image/{image_format};base64," + base64.b64encode(data).decode()
     middle = MiddleJson(
@@ -82,18 +85,26 @@ def _illustrated_result(image_format: str = "png") -> tuple[ParseResult, bytes]:
 
 
 @pytest.mark.parametrize("include_default", [False, True])
-def test_latex_converts_webp_without_changing_default_assets(tmp_path: Path, include_default: bool) -> None:
-    """TeX 单独下载只含 PNG，混合包同时保留默认正文及表内原始 WebP。"""
-    result, webp = _illustrated_result("webp")
+@pytest.mark.parametrize("lossless,extension", [(False, "jpg"), (True, "png")])
+def test_latex_converts_webp_without_changing_default_assets(
+    tmp_path: Path, include_default: bool, lossless: bool, extension: str
+) -> None:
+    """TeX 包按 WebP 类型转码正文图和表内图，混合包还要保留默认结果的原图。"""
+    result, webp = _illustrated_result("webp", lossless=lossless)
     original = result.middle_json.model_dump_json()
     path = build_task_output(result, ["default", "latex"] if include_default else ["latex"], tmp_path)
     with zipfile.ZipFile(path) as archive:
         tex = archive.read("document.tex").decode()
         assert ".webp" not in tex and "image unavailable" not in tex
         for stem in ("images/page_0_image_1", "images/page_0_table_image_2_1"):
-            assert f"{stem}.png" in tex
-            with Image.open(io.BytesIO(archive.read(f"{stem}.png"))) as image:
-                assert image.format == "PNG" and image.getpixel((0, 0)) == (20, 80, 150)
+            converted = f"{stem}.{extension}"
+            assert converted in tex
+            with Image.open(io.BytesIO(archive.read(converted))) as image:
+                assert image.size == (12, 8)
+                if lossless:
+                    assert image.format == "PNG" and image.getpixel((0, 0)) == (20, 80, 150)
+                else:
+                    assert image.format == "JPEG"
             assert (f"{stem}.webp" in archive.namelist()) == include_default
             if include_default:
                 assert archive.read(f"{stem}.webp") == webp

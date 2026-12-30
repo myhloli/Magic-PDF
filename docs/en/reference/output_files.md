@@ -40,7 +40,9 @@ The WebUI reads assets from the saved result bundle.
 
 All image crops generated during parsing use lossy WebP (`quality=90`, `method=0`), for example `images/page_0_image_1.webp`. Read the actual paths from Markdown or JSON. Existing results and images from other sources may still use PNG, JPEG, or other formats.
 
-When Tasks or the WebUI exports a LaTeX archive, it converts referenced WebP images to PNG and updates the paths in the `.tex` file. If a request includes both the default output and LaTeX, the archive may contain both files. Markdown and Middle JSON keep the WebP reference. LaTeX uses the PNG file.
+To keep image-heavy documents small, Word, PDF, EPUB and LaTeX exports convert simple lossy RGB WebP images to JPEG. This adds a lossy compression step without changing pixel dimensions. Lossless, transparent and extended WebP images use PNG.
+
+Tasks and the WebUI update image paths in the `.tex` file when exporting a LaTeX archive. If you request both the default output and LaTeX, the archive keeps the original WebP files for Markdown and Middle JSON alongside the JPEG or PNG copies for LaTeX.
 
 Inline links such as `[IMG-1]` point to images on the same page. Numbering restarts on each page. When combining pages or batches, match the link’s `url` to the target’s `anchor`. For example, the first inline image on `page_idx=4` has the link `#mineru-inline-p5-img-1`.
 
