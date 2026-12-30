@@ -141,7 +141,13 @@ class DoclibClient(DoclibInterface):
 
     @route("POST", "/parses", tags=("parse",))
     def ensure_parse(self, request: ParseRequest) -> ParseResponse:
-        request = request.model_copy(update={"page_range": normalize_page_range_input(request.page_range) or None})
+        """按调用者的工作目录展开路径，避免后台服务从其他目录读取同名文件。"""
+        request = request.model_copy(
+            update={
+                "path": normalize_doclib_path(request.path),
+                "page_range": normalize_page_range_input(request.page_range) or None,
+            }
+        )
         return self._request_model(ParseResponse, body=request)
 
     @route("GET", "/parses", tags=("parse",))
