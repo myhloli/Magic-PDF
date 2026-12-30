@@ -411,6 +411,36 @@ def test_mixed_orientation_scores(current: tuple[str, float], original: tuple[st
     assert selected == ({2: {candidate.box: plan}} if accepted else {})
 
 
+@pytest.mark.parametrize(
+    "current,original,sideways_current,sideways_source,accepted",
+    [
+        (("60", 0.908), ("099", 1.0), True, False, True),
+        (("60", 1.0), ("099", 1.0), True, False, True),
+        (("60", 0.908), ("099", 0.94), True, False, False),
+        (("099", 0.98), ("099", 0.97), True, False, False),
+        (("609", 0.96), ("99", 0.99), True, False, False),
+        (("60", 0.908), ("099", 1.0), False, False, False),
+        (("60", 0.908), ("099", 1.0), True, True, False),
+    ],
+)
+def test_mixed_orientation_sideways_glyph_cross_check(
+    current: tuple[str, float],
+    original: tuple[str, float],
+    sideways_current: bool,
+    sideways_source: bool,
+    accepted: bool,
+) -> None:
+    """矫正页整组横卧且原图直立时，允许高置信原图突破 0.90 零度优先门限。"""
+    upright = _number_page()[0][50:80, 40:120].copy()
+    sideways = np.rot90(upright, 3).copy()
+    current_patch = sideways if sideways_current else upright
+    source_patch = sideways if sideways_source else upright
+    plan = block_crops.BlockCrop(np.eye(3), source_patch.shape[1::-1], source_patch)
+    candidate = block_crops.MixedOrientationCandidate(1, (10, 20, 40, 100), current_patch, plan)
+    selected = block_crops.select_mixed_orientation_crops([candidate], [current, original])
+    assert selected == ({1: {candidate.box: plan}} if accepted else {})
+
+
 def test_mixed_orientation_missing_results_clear_candidates() -> None:
     """识别结果数量不符时拒绝错位回填并释放候选。"""
     pixels = np.zeros((8, 16, 3), np.uint8)

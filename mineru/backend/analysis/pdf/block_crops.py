@@ -41,6 +41,7 @@ _MIXED_ORIENTATION_LABELS = frozenset({"number"})
 _MIXED_ORI_MIN_SCORE = 0.90
 _MIXED_ORI_ZERO_PRIORITY = 0.90
 _MIXED_ORI_MIN_MARGIN = 0.15
+_MIXED_ORI_SIDEWAYS_SCORE = 0.95
 _CENTER = np.array([[1.0, 0.0, 0.5], [0.0, 1.0, 0.5], [0.0, 0.0, 1.0]])
 _CORNER = np.array([[1.0, 0.0, -0.5], [0.0, 1.0, -0.5], [0.0, 0.0, 1.0]])
 
@@ -464,33 +465,46 @@ def collect_mixed_orientation_candidates(
     return candidates
 
 
-def _readable_score(result: tuple[Any, Any]) -> float:
+def _readable_result(result: tuple[Any, Any]) -> tuple[str, float]:
     """空文本和无效置信度均不提供方向证据。"""
     text, score = result
-    if not str(text or "").strip():
-        return 0.0
+    cleaned = str(text or "").strip()
+    if not cleaned:
+        return "", 0.0
     try:
-        score = float(score)
+        value = float(score)
     except (TypeError, ValueError):
-        return 0.0
-    return score if math.isfinite(score) else 0.0
+        return "", 0.0
+    return (cleaned, value) if math.isfinite(value) else ("", 0.0)
 
 
 def select_mixed_orientation_crops(
     candidates: Sequence[MixedOrientationCandidate], rec_results: Sequence[tuple[Any, Any]]
 ) -> dict[int, BlockCrops]:
-    """按矫正页、原图交替读取识别结果，只在原图明确胜出时替换裁片。"""
+    """按矫正页、原图交替读取识别结果，只在原图明确胜出或矫正页整组横卧时替换裁片。"""
     if len(rec_results) != 2 * len(candidates):
         raise ValueError("Expected two OCR recognition results per mixed-orientation candidate")
     selected: dict[int, BlockCrops] = {}
     for i, candidate in enumerate(candidates):
-        current = _readable_score(rec_results[2 * i])
-        original = _readable_score(rec_results[2 * i + 1])
-        if (
+        current_text, current = _readable_result(rec_results[2 * i])
+        original_text, original = _readable_result(rec_results[2 * i + 1])
+        score_wins = (
             original >= _MIXED_ORI_MIN_SCORE
             and current < _MIXED_ORI_ZERO_PRIORITY
             and original - current >= _MIXED_ORI_MIN_MARGIN
-        ):
+        )
+        sideways_wins = (
+            not score_wins
+            and original >= _MIXED_ORI_SIDEWAYS_SCORE
+            and (
+                (original > current and len(original_text) >= len(current_text))
+                or (original >= current and len(original_text) > len(current_text))
+            )
+            and candidate.plan.source is not None
+            and _has_only_sideways_glyphs(candidate.current)
+            and not _has_only_sideways_glyphs(candidate.plan.source)
+        )
+        if score_wins or sideways_wins:
             selected.setdefault(candidate.page_offset, {})[candidate.box] = candidate.plan
     return selected
 
